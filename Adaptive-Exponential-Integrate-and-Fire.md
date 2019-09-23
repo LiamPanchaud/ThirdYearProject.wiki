@@ -9,7 +9,6 @@ _w_ -> _w_ + _b_ &nbsp;&nbsp; The adaptation current evolves
 _Put First equation here_  
 
 ![capacitive-current](https://latex2png.com/pngs/6c21505c4ad090364cfecb115302b5d7.png)
-[[/images/Capacitive-current.png|capacitive current]]
 
 This equation expresses conservation of currents across a membrane. Capacitive current _C dV/dt_ is balanced by membrane currents and an injected current _I_.  
 
