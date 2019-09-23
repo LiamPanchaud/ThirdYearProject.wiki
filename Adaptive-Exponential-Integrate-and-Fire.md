@@ -8,6 +8,8 @@ _w_ -> _w_ + _b_ &nbsp;&nbsp; The adaptation current evolves
 
 _Put First equation here_  
 
+![capacitive-current](https://latex2png.com/pngs/6c21505c4ad090364cfecb115302b5d7.png)
+
 This equation expresses conservation of currents across a membrane. Capacitive current _C dV/dt_ is balanced by membrane currents and an injected current _I_.  
 
 * _component 1_ is a linear leak current which increases with distance from resting potential.  
@@ -15,6 +17,6 @@ This equation expresses conservation of currents across a membrane. Capacitive c
 * _component 3_ is the adaptation current _w_  
 And, as mentioned, _I_ is the injected current.  
   
-_put second equation here_  
+![adaptation-factor](https://latex2png.com/pngs/611e1ef5dd6c6086768b484721c53253.png)
   
 This describes the evolution of the adaptation current with time constant _T_<sub>w</sub>. It includes spike-triggered changes via the reset _w_ -> _w_ + _b_, as well as linear coupling of the second variable with the voltage (via parameter _a_)  
