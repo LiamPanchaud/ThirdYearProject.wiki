@@ -10,9 +10,9 @@ _Put First equation here_
 
 This equation expresses conservation of currents across a membrane. Capacitive current _C dV/dt_ is balanced by membrane currents and an injected current _I_.  
 
-_component 1_ is a linear leak current which increases with distance from resting potential.  
-_component 2_ is an exponential term describing voltage dependent activation of the sodium channel (which assumes activation is instantaneous)  
-_component 3_ is the adaptation current _w_  
+* _component 1_ is a linear leak current which increases with distance from resting potential.  
+* _component 2_ is an exponential term describing voltage dependent activation of the sodium channel (which assumes activation is instantaneous)  
+* _component 3_ is the adaptation current _w_  
 And, as mentioned, _I_ is the injected current.  
   
 _put second equation here_  
