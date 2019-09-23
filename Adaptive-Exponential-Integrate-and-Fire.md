@@ -1,4 +1,4 @@
-Spiking neuron model based on a voltage and an adaptation current.
+Spiking neuron model based on a voltage and an [adaptation](Adaptation) current.
 
 When a neuron fires;  
 _V_ -> _V_<sub>r</sub> &nbsp;&nbsp;&nbsp;&nbsp; There is a voltage reset  
