@@ -9,3 +9,7 @@ There are several biophysical mechanisms which can cause this spike-frequency ad
     * Needs research
   * **Spike dependent activation** 
     * Needs research  
+
+  
+  
+> [Source](http://www.scholarpedia.org/article/Spike_frequency_adaptation)
