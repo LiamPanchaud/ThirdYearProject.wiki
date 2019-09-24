@@ -4,3 +4,4 @@
 * [Potassium Channels](Potassium-Channels)
 * [Spike Frequency Adaptation](Spike-Frequency-Adaptation)
 * [Neuronal Polarization](Neuronal-Polarization)
+* [Action Potentials](Action-Potentials)
