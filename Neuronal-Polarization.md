@@ -9,4 +9,6 @@ The cell can be **hyperpolarized** if the membrane potential becomes *more* nega
 
 > NOTE: I do not know if this is the only way that these phenomena can occur. Needs more research  
 
-Opening and closing of these [channels](Potassium-Channels) can depends on neurotransmitters (ligand-gated) or voltage across the cell membrane (voltage-gated) 
+Opening and closing of these [channels](Potassium-Channels) can depends on neurotransmitters (ligand-gated) or voltage across the cell membrane (voltage-gated)  
+
+A large enough depolarization event will cause an [action potential](Action-Potentials)
