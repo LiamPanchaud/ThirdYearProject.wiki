@@ -19,4 +19,7 @@ And, as mentioned, _I_ is the injected current.
 
 ![adaptation-factor](https://i.imgur.com/eAZyTsa.png)
   
-This describes the evolution of the adaptation current with time constant _T_<sub>w</sub>. It includes spike-triggered changes via the reset _w_ -> _w_ + _b_, as well as linear coupling of the second variable with the voltage (via parameter _a_)  
+This describes the evolution of the adaptation current with time constant _T_<sub>w</sub>. It includes spike-triggered changes via the reset _w_ -> _w_ + _b_, as well as linear coupling of the second variable with the voltage (via parameter _a_)   
+  
+  
+> [Source](http://www.scholarpedia.org/article/Adaptive_exponential_integrate-and-fire_model)
