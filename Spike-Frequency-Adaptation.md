@@ -7,5 +7,5 @@ There are several biophysical mechanisms which can cause this spike-frequency ad
 * ***Activity dependent activation of hyperpolarizing or shunting currents***
   * **Voltage dependent activation**
     * Needs research
-  * ** Spike dependent activation ** 
+  * **Spike dependent activation** 
     * Needs research  
