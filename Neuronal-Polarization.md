@@ -5,5 +5,8 @@ The cell can be **hyperpolarized** if the membrane potential becomes *more* nega
   * K<sup>+</sup> exits the cell
   * Cl<sup>-</sup> enters the cell
 * Depolarization can occur when:
-  * Na<sup>+</sup> enters the cell
-> NOTE: I do not know if this is the only way that these phenomena can occur. Needs more research
+  * Na<sup>+</sup> enters the cell  
+
+> NOTE: I do not know if this is the only way that these phenomena can occur. Needs more research  
+
+Opening and closing of these channels can depends on neurotransmitters (ligand-gated) or voltage across the cell membrane (voltage-gated) 
