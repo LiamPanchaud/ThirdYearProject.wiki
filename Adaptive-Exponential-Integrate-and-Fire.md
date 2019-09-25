@@ -21,5 +21,18 @@ And, as mentioned, _I_ is the injected current.
   
 This describes the evolution of the adaptation current with time constant _T_<sub>w</sub>. It includes spike-triggered changes via the reset _w_ -> _w_ + _b_, as well as linear coupling of the second variable with the voltage (via parameter _a_)   
   
+#### Variables  
+
+* *V* is membrane potential
+* *w* is the adaptation variable
+* *I* is the input (injected) current
+* *C* is the membrane capacitance
+* *g<sub>L</sub>* is the leak conductance
+* *E<sub>L</sub>* is the leak reversal potential (research this)
+* *V<sub>T</sub>* is the threshold 
+* *Δ<sub>T</sub>* is the slope factor (research this)
+* *a* is the adaptation coupling parameter (research this)
+* *τ<sub>w</sub>* is the adaptation time constant
+  
   
 > [Source](http://www.scholarpedia.org/article/Adaptive_exponential_integrate-and-fire_model)
