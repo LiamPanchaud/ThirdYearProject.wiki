@@ -10,6 +10,7 @@
   * Focusing on SpiNNaker
   * Why Neuromorphic eng is important (western sydney) 
   * Scoped back to dodge 18 month learning curve
+  * Look at mark scheme
 
 ## Week 2
 
