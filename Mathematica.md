@@ -5,7 +5,7 @@ This page will hold relevant data on the issue.
 
 # The Model
 
-![spike][spike-image]
+![spike](https://i.imgur.com/mB7WsQO.jpg)
 
 The idea of the work is to model the ODE systems in a more efficient way. The theory is that the blue region on the graph can be modeled using an exponential, and the red region using a different linear system. This would make the calculations many times faster (and _potentially_ more accurate than a floating point general ODE solver).  
 
