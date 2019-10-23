@@ -30,7 +30,7 @@ This describes the evolution of the adaptation current with time constant _T_<su
 * *g<sub>L</sub>* is the leak conductance
 * *E<sub>L</sub>* is the leak reversal potential (research this)
 * *V<sub>T</sub>* is the threshold 
-* *Δ<sub>T</sub>* is the slope factor (research this)
+* *Δ<sub>T</sub>* is the slope factor, related to the sodium activation curve. (Usually 2?)
 * *a* is the adaptation coupling parameter (research this)
 * *τ<sub>w</sub>* is the adaptation time constant
   
