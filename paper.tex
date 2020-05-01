@@ -1,0 +1,394 @@
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{ragged2e}
+\usepackage{multicol}
+\usepackage{mathtools}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage{pgfplots}
+\usepackage{nonfloat}
+\usepackage[margin=1in]{geometry}
+\usepackage{subcaption}
+
+\newcommand{\icol}[1]{% inline column vector
+  \left(\begin{smallmatrix}#1\end{smallmatrix}\right)%
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \begin{center}
+        \vspace*{1cm}
+        
+        
+        {\large \textbf{Implementing the Gerstner-Brette Adaptive Exponential \\ Leaky Integrate-and-Fire Neuron Model on SpiNNaker}}
+  
+        \vspace{0.5cm}
+        \textbf{Liam Panchaud}
+  
+        \vspace{1.5cm}
+  
+        Supervised by Dr. David Lester
+  
+        \vspace{10cm}
+  
+        A thesis presented for the degree of\\
+        Bachelor of Science
+
+        \vfill
+
+        \includegraphics[width=0.4\textwidth]{uni-logo}
+
+  
+        \vspace{0.8cm}
+    
+        Department of Computer Science\\
+        University of Manchester\\
+        United Kingdom\\
+        May 2020
+  
+    \end{center}
+ \end{titlepage}
+
+
+\tableofcontents
+\clearpage
+
+
+\begin{abstract}
+
+REMEMBER TO ACTUALLY WRITE THIS. 
+
+\justify
+This paper presents the results of efforts to implement an efficient and accurate algorithm for the Gerstner-Bretter Adaptive Exponential (AdEx) model. The system was analysed using Wolfram Mathematica to obtain high-accuracy reference models on which to base the design of the new solvers.
+
+The new models were then tested for speed and accuracy, and compared against both the CURRENT/PRIOR solution model and the reference model produced by Wolfram. 
+
+\end{abstract}
+
+\clearpage
+
+\section{Introduction}
+
+\subsection{Computational Neuroscience}
+
+Computational neuroscience is a field of research which exploits mathematical and computational modeling to better understand the physiology and operations of the brain. It is focused on biologically plausible models of neurons and neural activity at a range of spatial and temporal scales. It is this biological plausibility that sets the field apart from other forms of Artificial Intelligence areas, such as Artificial Neural Nets (ANNs) and machine learning.
+
+Neurons communicate via action potentials, or ``spikes''. A spike occurs when the membrane potential of a cell undergoes rapid change as a result of charged particles (typically potassium, sodium, or calcium ions) flowing into and out of the cell via voltage-gated channels embedded in the membrane of the cell. These channels remain closed when the neuron is near its resting potential, but once certain threshold voltages are reached the gated channels open quickly and allow an influx (or effluence, depending on the type of channel) of ions [cite]. Spikes are crucial for intercellular communication, being the primary known mechanism for propagation of signals through neurons. This is what allows the brain to process information and issue ``commands''. Spikes are measured by recording the membrane voltage at locations on neurons; a neuron is said to spike or ``fire'' when it emits an action potential. One type of neural network that aims to model this behaviour are Spiking Neural Networks (SNNs). 
+
+At the fine grain, computational neuroscience aims to model biological structures such as neurons and even dendrites, small fibres on neurons with form connections to other neurons. On the more macro scale, computational neuroscience can aim to validate models of memory and learning. 
+
+Modelling the output of tens of thousands of neurons is a difficult task, and to do this in real time is all the more arduous. A high level of efficiency is required, but cannot sacrifice much accuracy else the model begins to drift away from actuality and it's capability to model the desired behaviour reduces significantly. 
+
+\subsection{Neuromorphic Architecture and SpiNNaker}
+
+Neuromorphic architectures are a class of novel computer architecture which seek inspiration from neurobiological structures in their designs. They differ from traditional stored-program computer architectures which are present in all areas of modern life in that they tend to focus on passing small amounts of information about spikes between cores, whose spatial and temporal resolution are very important to the operations of the system. Stored-program architectures present issues for very large scale integrated systems where memory access becomes a bottleneck. 
+
+SpiNNaker is one such novel neuromorphic SNN architecture whose end goal is large scale, energy efficient, biological real time spiking neural modeling. It features a biologically inspired topology of over 1 million networked cores. The communication interconnect is optimised for sending vast amounts of very small data packets according to static, pre-configured multicast paths. The platform is based on the ARM968 architecture, a 32-bit fixed-point architecture originally intended for embedded and mobile systems. This was chosen with a mind to keep energy consumption down, with each chip (featuring 18 cores) consuming a maximum of 1 Watt when all cores in the chip are operating under maximum load. It overcomes the memory bottleneck issue of stored-program architectures by featuring a small instruction and data cache for each core, and a 128MB chip of SDRAM for each chip [cite steve large-scale]. 
+
+The SpiNNaker team have recently demonstrated great successes in neural simulation, surpassing best-published efforts of High Performance Computing (HPC) neural simulators as well as Graphics Processing Units (GPUs) running optimised SNN libraries in simulation speed and energy efficiency [cite Luca].   
+
+To date, however, neural simulation on SpiNNaker has generally used simple single-compartment (modeled as a single point) leaky integrate-and-fire (LIF) models, which provide an effective, computationally fast model of membrane potential over time driven by input currents, but they use a number of simplifications to get the efficiency required. It is important for more complex, realistic neuron models to be implemented on SNNs to gain a deeper understanding of brain function through simulations; the Gerstner-Brette model was selected for this. 
+
+
+\subsection{The Gerstner-Brette Model}
+
+This Adaptive Exponential (AdEx) model was chosen because it combined features of extant exponential LIF models (fourcaud 2003) with the 2-variable system of the Izhikevich model (Izhikevich 2005), resulting in a more realistic model which fits better to real neuron data. For example, the Izhikevich model's voltage upswing on a spike is too slow since it relies on a quadratic; the AdEx model features an exponential voltage dependency, meaning to upswing is fast enough.   
+
+The Gerster-Brette AdEx had not previously been implemented on SpiNNaker because of the exponential voltage dependence, and as mentioned, SpiNNaker has no native transcendental function support.  
+
+A more biologically accurate model, such as HH, was not targeted because it is more complex than the AdEx model; it is further reliant on transcendental functions and divisions, so it seemed logical to target a simpler model. 
+
+\subsection{Project Aims}
+
+The SpiNNaker architecture presents problems for neural modelling since it gives very limited (but absolute) precision, divisions are slow (due to implementation details of the ARM instruction set), and there is no native transcendental function library or hardware support. Exponentiation is decomposed into multiplies and accumulated. This is why models such as Gerstner-Brette (and more advanced, biologically accurate systems such as Hodgkin-Huxley (HH)) aren't typically implemented for use on the hardware. 
+
+This project generated a hybrid system based on the Gerster-Brette AdEx LIF which dynamically switches the system of equations being solved based on the current membrane voltage of the system. This is the first implementation of an AdEx model on neuromorphic hardware, and will potentially allow more accurate biological real-time simulations to be run on SpiNNaker. 
+
+\section{Methods}
+
+\subsection{Analysis of the Gerstner-Brette Model}
+
+The Gerstner-Brette AdEx model is described by two equations: 
+
+\[C\frac{dV}{dt}=-g_L(V-E_L)+g_L\Delta_T\exp(\frac{V-V_T}{\Delta_T})-w+I \tag{1} \]
+
+\[\tau_w\frac{dw}{dt}=a(V-E_L)-w  \tag{2} \]
+
+\vspace{0.5cm}
+
+With added reset/adaptation behaviour when an action potential, or `spike', occurs: 
+
+\[V \rightarrow V_r \tag{3} \]
+
+\[\omega \rightarrow \omega + b \tag{4} \]
+
+Where $(3)$ refers to the membrane voltage reset to some determined value, and $(4)$ indicates that the adaptation value $\omega$ changes by $b$.
+
+Equation $(1)$ describes the change in membrane voltage with respect to time. The first term is a leak current that is linear in the voltage, which increases as the membrane voltage gets further from the resting potential, $E_L$. The second term is an exponential which models the activation of a sodium channel. It is the activation of sodium channels which generates spikes. The third term is the adaptation variable, $\omega$. When a spike occurs, $\omega$ increases by $b$ as described in $(4)$, which serves to increase the threshold at which spikes occur. This means that if a neuron is spiking frequently, it is increasing $\omega$ faster than the variable can decay until it is too high for further spiking behaviour (\textit{fig. \ref{referenceBehaviour}}).
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{10cm}
+        \centering
+        \includegraphics[width=9cm]{mathematicaV.pdf}
+        \caption{Membrane potential over three current injections}
+        \label{mathematicaV}
+    \end{subfigure}
+    \hspace{0.5cm}
+    \begin{subfigure}{10cm}
+        \centering
+        \includegraphics[width=9cm]{mathematicaU.pdf}
+        \caption{$\omega$ over three current injections}
+        \label{mathematicaU}
+    \end{subfigure}
+    \caption{Mathematica model traces of both membrane potential (a) and adaptation variable, $\omega$, (b)}
+    \label{referenceBehaviour}
+\end{figure}
+
+[Explain more about the model with figs from the paper]
+
+Work was undertaken to gain insight into the behaviour of the model, in particular which components of the system of equations affected which behaviours. A model was built in Wolfram Mathematica to act as the reference model, against which all further changes to the model would be compared due to its extremely high degree of accuracy. 
+
+It was hypothesised that because the second term in the capacitive current equation, $(1)$, models sodium channel activation, it would have little to no effect on the voltage at any given time step if there was no spiking behaviour expected. This would be when $v < v_threshold$; where there was no current received by the notional cell membrane. To that end, a Mathematica model was created in which the exponential term was omitted to observe the model's behaviour when compared to the full, unchanged system.   
+
+Figure \ref{expvs} shows the unaltered model alongside the altered model (with the exponential term removed) when current is injected at the same time step, $t = 50$. The spiking behaviour present in \textit{fig. \ref{fig:vplot}} is absent from \textit{fig. \ref{fig:vplotnoexp}}, but otherwise the behaviour looks similar, including the return to resting potential.
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{7cm}
+        \centering
+        \includegraphics[width=6.5cm]{V}
+        \caption{Voltage (mV) against time, 4950mA injected at $t = 50$}
+        \label{fig:vplot}
+    \end{subfigure}
+    \hspace{0.5cm}
+    \begin{subfigure}{7cm}
+        \centering
+        \includegraphics[width=6.5cm]{VnoExp}
+        \caption{Voltage (mV) against time with exponential term in $\frac{dV}{dt}$ removed completely (4950mA injected at $t = 50$)}
+        \label{fig:vplotnoexp}
+    \end{subfigure}
+    \caption{Numerical solution of the ODE system with (a) and without (b) the exponential term}
+    \label{expvs}
+\end{figure}
+
+Analysing the difference between these plots showed that there was very little difference in any region other than when spiking occurs (\textit{fig. \ref{diff}}). This indicated that the exponential term had some critical region, inside which the exponential term dominates the other terms in the equation, but outside of which it makes negligible difference to the membrane voltage. The red arrow in \textit{fig. \ref{diff}} shows the location of the final spike in \textit{fig. \ref{fig:vplot}}. After this point, there was very little difference between the two curves, which converged to 0 after about 30 timesteps.  
+
+Based on this knowledge, it was determined that it would be possible to produce a hybrid system of equations, which would only calculate the exponential terms in a defined critical region. This would serve to reduce computational load and the time to calculate each timestep, ensuring that biological real time modelling was possible with the model, should it be successful.  
+
+\begin{figure}[h]
+    \centering
+        \includegraphics[width=12cm]{diff}
+        \caption{Observed difference in $V$}
+        \label{diff}
+\end{figure}
+
+\subsection{Python Proof-of-Concept Hybrid System}
+
+It was decided that a Python proof-of-concept would be created to provide some assurance that a hybrid system such as this would be effective. The solver used was Python's \texttt{scipy.integrate.solve\_ivp} in it's default configuration, without tuning any arguments, since precision and speed at this stage were afterthoughts. This was purely to determine whether or not a system such as this would be effective. This meant that the spiking behaviour that is so clear and well defined in \textit{fig. \ref{fig:vplot}} was less exact, but it was deemed unnecessary to tune it further. 
+
+The hybrid system looked at the voltage at the previous time step and compared it to the voltage threshold minus some tunable constant \texttt{k1}. If the voltage was greater than this value, the system calculated the exponential term according to the full AdEx model; if it was not, it was replaced with some constant \texttt{k2}. The exponential term was evaluated across several voltages, $v$, such that $v < v_{threshold}$ and it was seen that $v$ never increased above 0.003 while satisfying this condition. For this reason \texttt{k1=0.003} was chosen. \texttt{k2=0.5} was iteratively refined by testing values close to 0 so that exponentiation computation was kept as low as possible, while still giving reasonably accurate results.
+
+\begin{figure}
+    \begin{verbatim}
+    func exp_function(voltage):
+        return gL * dT * math.exp((voltage - voltage_threshold)/dT)
+    .
+    .
+    . 
+
+    func vdt_hybrid():
+        if voltage > (voltage_threshold - k1):
+            exp_val = exp_function(voltage)
+        else:
+            exp_val = k2
+        return (-gL * (voltage - El) + exp_val + current - u) / Cm
+    \end{verbatim}
+    \caption{Pseudocode for parts of the hybrid system.}
+\end{figure}
+
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{14cm}
+        \centering
+        \includegraphics[width=14cm]{pocV}
+        \caption{Voltage (mV) trace of the full system and the hybrid system, 4950mA injected at $t = 50, 150$}
+        \label{vpoc}
+    \end{subfigure}
+    \hspace{1cm}
+    \begin{subfigure}{14cm}
+        \centering
+        \includegraphics[width=14cm]{pocDiff}
+        \caption{A trace of the difference between the full system and the hybrid system.}
+        \label{pocdiff}
+    \end{subfigure}
+    \caption{Solution of the Python proof-of-concept hybrid system.}
+    \label{pythonpoc}
+\end{figure}
+
+\subsubsection{Switching to Matrix Format}
+
+A higher accuracy proof of concept was then created which switched the system of differential equations to matrix form. Matrix format for some system of differential equations looks something of the form: 
+
+\begin{center}
+    $u\prime(t) = A \cdot u(t) + g(t, u(t))$
+\end{center}
+
+Where each subsequent step of the state vector, $u$, is calculated by multiplying the matrix of constants, $A$, into the current state vector and summing it with some (nonlinear) function $g$ applied to the current state vector. Converting equations $(1)$ and $(2)$ to their matrix form gives us: REMEMBER TO CORRECT THIS
+
+\[
+\begin{pmatrix}
+    V\prime \\
+    \omega \prime
+\end{pmatrix}
+=
+\begin{pmatrix}
+    -\frac{g_L}{C} & -\frac{1}{C} \\[6pt]
+    g_L\frac{a}{\tau_\omega} & -\frac{1}{\tau_\omega}
+\end{pmatrix}
+\cdot
+\begin{pmatrix}
+    V \\
+    \omega
+\end{pmatrix}
++
+\begin{pmatrix}
+    g_L\frac{E_L}{C}\\[6pt]
+    -\frac{E_L \cdot a}{\tau_\omega}
+\end{pmatrix}
++
+g
+\begin{pmatrix}
+    V \\
+    \omega
+\end{pmatrix}
+\]
+
+\hspace{0.5cm}
+
+Where $u = \icol{V\\\omega}$, $A$ is the 2x2 matrix of factors, and g(u) in this instance is responsible for generating the exponential term of the voltage. Euler exponential time differencing allows this to be discretised so that values can be calculated at timesteps, where the timestep length, $h$, is multiplied into the matrix of constants, $A$. This matrix is then exponentiated and multiplied into the current state vector, $y_n$. 
+
+\[y_{n + 1} = e^{hA}y_n + h\phi_1 (hA) g(y_n) \tag{5} \] 
+
+Saad's Trick was leveraged to circumvent extra exponentiation computation; it allowed the matrix exponential needed for the time differencing to be precalculated.
+
+\[
+exp{\left(\begin{bmatrix}
+    hA  &  b      \\
+    0  &  0      
+\end{bmatrix}\right)}
+= 
+\begin{bmatrix}
+    e^{hA}  &  \phi_1(hA)b      \\
+    0  &  1      
+\end{bmatrix} \tag{6}
+\]
+
+Note that $\phi_1$ is the first term in an expansion. Further terms can be precalculated for greater accuracy of the approximation but this would necessitate a more complex equation for calculating the state of the system; initially a single term and the more simple equation, $(EULER)$ , was used. 
+
+The state vector was expanded to include injected current, $I$ so that current clamping was not needed. This necessitated that the matrix $A$ was expanded to accommodate this and included a current decay time constant, $\tau_I$.
+
+To precalculate $e^{hA}$ and $\phi_1(hA)b$ required a vector, $b$, to be appended to $A$ where $b = \icol{\frac{g_LE_L}{C}\\-\frac{E_L\cdot a}{\tau_{\omega}}}$. The matrix that was exponentiated to precalculate these terms was: 
+
+\[
+\begin{pmatrix}
+    \frac{-g_L}{C} & \frac{-1}{C} & \frac{1}{C} & \frac{g_LE_L}{C}   \\[6pt]
+    \frac{a}{\tau_{\omega}} & \frac{-1}{\tau_{\omega}} & 0 & -\frac{E_L\cdot a}{\tau_{\omega}} \\[6pt]
+    0 & 0 & \frac{1}{\tau_I} & 0 \\[6pt]   
+    0 & 0 & 0 & 0   
+\end{pmatrix}
+\]
+
+With $e^{hA}$ and $\phi_1(hA)b$ determined, it meant that each new timestep calculated was simply a matter of multiplying $e^{hA}$ into the state vector and adding $\phi_1(hA)b$. The function $g(y_n)$ is what gives the system it's nonlinear behaviour, so this needed only to be calculated above a certain value (which could potentially be tuned for better results), as per the previous hybrid system proof of concept.  
+
+In action, the system provided much greater accuracy than the previous system, but still came short of the full solution. It produced fewer spikes than it should have, and due to this there were also discrepancies in the adaptation variable (since fewer spiked mean that it will not increase as often). The trace also featured a small, almost-level plateau after the final spike, which is not present in the reference model. 
+
+\begin{figure}[h]
+    \centering
+        \includegraphics[width=14cm]{pythonmatrixV}
+        \caption{Voltage trace of python proof of concept using time differencing (4950mA current injected at $t = 50, 150$). Not that there were 10 simulation steps per simulates millisecond, hence 2000 simulation steps}
+        \label{pythonMat}
+\end{figure}
+
+Timing data for each was recorded and averaged to allow a comparison between the steps in which an exponential (the nonlinear $g(y_n)$ function) was calculated, and those where it was unnecessary. The python model was run on a 4-core/8-thread processor boosting to 3.5GHz.
+
+\vspace{0.5cm}
+\begin{tabular}{l|ll}
+                & Steps computed & Average compute time per step (nanoseconds) \\ \hline
+Non Exponential & 1684            & 8250                         \\
+Exponential     & 316             & 12076                                       
+\end{tabular}
+\vspace{0.5cm}
+
+The model spiked 27 times, 9 at each current injection. As shown by the timing data above, calculating the exponential term meant that a timestep would take $\sim$4000 nanoseconds longer, roughly 50\% more time. This is on a full instruction set processor with better division and transcendental function support, so it could be assumed that the slowdown from computing an exponential in SpiNNaker would be greater still. 
+
+Though the accuracy was not ideal, it was again decided that this was enough for a proof of concept for using Euler exponential time differencing. The system could now be ported to floating-point C, and then later to fixed-point C ready for SpiNNaker. 
+
+\subsection{Implementation in Floating-Point C}
+
+In preparation for SpiNNaker-ready code, the Python model which used Euler exponential time differencing was ported to floating-point C. 
+
+First in FP to run on local machine rather than neuromorph HW. 
+
+Include timing details, looks how much time saved on platform with exp support. 
+
+Compare C to Mathematica reference. 
+
+\subsection{Converting to SpiNNaker-ready Code}
+
+All the little fiddly bits. 
+
+accum type everywhere. 
+
+Graph.
+
+Mention couldn't get timing data :(. 
+
+
+\section{Above is new stuff}
+
+\section{The Model Analysis}
+
+
+(INSERT CORRECT VALUES/UNITS)
+
+
+
+\begin{center}
+    \begin{tabular}{ |c|c| } 
+        \hline
+        $E_l$ & -70.6 \\ 
+        $V_t$ & -50.4 \\ 
+        $\Delta$T & 2 \\
+        $I$ & 4.95e1000 \\
+        $g_L$ & 30 \\ 
+        $Cm$ & 281 \\
+        $\tau \omega$ & 20 \\ 
+        $V_r$ & -45.4 \\ 
+        $V_{peak}$ & -40.4 \\
+        $a$ & 3.9 \\ 
+        $b$ & 0.5 \\ 
+        $V_0$ & -55 \\
+        $u_0$ & 50 \\ 
+        $\tau$I & 3 \\ 
+        $t_{max}$ & 200 \\ 
+        \hline
+    \end{tabular}
+\end{center}
+
+
+\section{Improvement Evaluations}
+
+
+\newpage
+
+\begin{thebibliography}{9}
+
+    \bibitem{md} 
+    mendeley stuff
+
+\end{thebibliography}
+
+\end{document}
